@@ -1,0 +1,99 @@
+DROP PROCEDURE IF EXISTS USP_WEB_PRODUCTO_LISTAR_GALERIA;
+
+DELIMITER $$
+CREATE PROCEDURE USP_WEB_PRODUCTO_LISTAR_GALERIA(
+    IN page INT, 
+    IN page_size INT,
+    IN id_usuario_ INT,
+    IN id_producto_categoria_ VARCHAR(255),
+    IN id_producto_categoria_sub_ VARCHAR(255),
+    IN orden_ VARCHAR(50)
+)
+BEGIN
+    DECLARE offset_ INT;
+    SET offset_ = (page - 1) * page_size;
+    
+    -- Construcción de la consulta SQL
+    SET @sql = 'SELECT P.id_producto, P.nombre AS titulo, P.descripcion, P.precio, P.stock, 
+               P.created_at, P.Activo, PC.nombre AS nombre_categoria, P.url_imagen, ';
+    
+    -- Campos adicionales según si hay usuario
+    IF id_usuario_ = 0 THEN
+        SET @sql = CONCAT(@sql, '0 AS id_usuario, 0 AS id_favorito ');
+    ELSE
+        SET @sql = CONCAT(@sql, id_usuario_, ' AS id_usuario, 
+            IFNULL((SELECT id_favorito FROM web_favoritos 
+                   WHERE id_producto = P.id_producto AND id_usuario = ', id_usuario_, '), 0) AS id_favorito ');
+    END IF;
+    
+    -- Continuación de la consulta
+    SET @sql = CONCAT(@sql, 'FROM administracion_producto P
+        INNER JOIN administracion_producto_categoria PC ON P.id_producto_categoria = PC.id_producto_categoria
+        WHERE 1=1');
+    
+    -- Filtros condicionales
+    IF id_producto_categoria_ IS NOT NULL AND id_producto_categoria_ != '' THEN
+        SET @sql = CONCAT(@sql, ' AND P.id_producto_categoria IN (', id_producto_categoria_, ')');
+        
+        IF id_producto_categoria_sub_ IS NOT NULL AND id_producto_categoria_sub_ != '' THEN
+            -- Construimos una condición OR que incluya tanto las subcategorías especificadas como NULL para ciertas categorías
+            SET @sql = CONCAT(@sql, ' AND (');
+            
+            -- 1. Subcategorías específicas (5 en este caso)
+            SET @sql = CONCAT(@sql, 'P.id_producto_categoria_sub IN (', id_producto_categoria_sub_, ')');
+            
+            -- 2. Categorías que deben incluir NULL (9 en este caso)
+            IF FIND_IN_SET('9', id_producto_categoria_) > 0 THEN
+                SET @sql = CONCAT(@sql, ' OR (P.id_producto_categoria = 9 AND P.id_producto_categoria_sub IS NULL)');
+            END IF;
+            
+            SET @sql = CONCAT(@sql, ')');
+        END IF;
+    END IF;
+    
+    -- Ordenamiento
+    SET @sql = CONCAT(@sql, ' ORDER BY ');
+    CASE orden_
+        WHEN 'precio_asc' THEN SET @sql = CONCAT(@sql, 'P.precio ASC');
+        WHEN 'precio_desc' THEN SET @sql = CONCAT(@sql, 'P.precio DESC');
+        WHEN 'mas_vendidos' THEN SET @sql = CONCAT(@sql, 'P.ventas DESC');
+        WHEN 'mas_favoritos' THEN SET @sql = CONCAT(@sql, '(SELECT COUNT(*) FROM web_favoritos WF WHERE WF.id_producto = P.id_producto) DESC');
+        ELSE SET @sql = CONCAT(@sql, 'P.id_producto DESC');
+    END CASE;
+    
+    -- Paginación
+    SET @sql = CONCAT(@sql, ' LIMIT ', page_size, ' OFFSET ', offset_);
+    
+    -- Ejecutar consulta
+    PREPARE stmt FROM @sql;
+    EXECUTE stmt;
+    DEALLOCATE PREPARE stmt;
+END$$
+DELIMITER ;
+
+/*
+-- Para usuario no autenticado, primera página, orden por precio ascendente
+-- CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1, 10, 0, '1,2', NULL, 'precio_asc');
+ 
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA('1',12,0,'1,2','4,5','relevancia')
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA('1',12,0,'2,9','4,5','relevancia')
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA('1',12,0,null,'4,5','relevancia')
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1,12,0,'2,9','5','relevancia')
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1,12,0,'1','1','relevancia')
+
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1,12,0,'1,2,9','4,5','relevancia')
+*/
+-- 
+
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1,12,0,'2,9','5','relevancia')
+
+
+
+
+/*
+
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA('1',12,0,'1,2','4,5','relevancia')
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA(1,12,0,9,null,'relevancia')
+CALL US1P_WEB_PRODUCTO_LISTAR_GALERIA(1,12,1,9,?,relevancia)
+
+*/

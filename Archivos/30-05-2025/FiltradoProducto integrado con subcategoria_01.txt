@@ -1,0 +1,86 @@
+DROP PROCEDURE IF EXISTS USP_WEB_PRODUCTO_LISTAR_GALERIA_CATEGORIA;
+
+DELIMITER $$
+CREATE PROCEDURE `USP_WEB_PRODUCTO_LISTAR_GALERIA_CATEGORIA`()
+BEGIN
+    -- Tabla temporal para categorías principales con conteo de productos
+    CREATE TEMPORARY TABLE IF NOT EXISTS temp_categorias AS
+    SELECT 
+        CA.id_producto_categoria,
+        TRIM(CA.nombre) AS nombre_categoria,
+        NULL AS id_producto_categoria_sub,
+        NULL AS nombre_categoria_sub,
+        COUNT(P.id_producto) AS total_productos,
+        0 AS total_subcategorias
+    FROM administracion_producto_categoria CA
+    LEFT JOIN administracion_producto P ON CA.id_producto_categoria = P.id_producto_categoria 
+                                     AND P.id_producto_categoria_sub IS NULL
+                                     -- AND P.estado = 1
+    GROUP BY CA.id_producto_categoria, CA.nombre;
+
+    -- Tabla temporal para subcategorías con conteo de productos
+    CREATE TEMPORARY TABLE IF NOT EXISTS temp_subcategorias AS
+    SELECT 
+        CA.id_producto_categoria,
+        TRIM(CA.nombre) AS nombre_categoria,
+        TRIM(CAST(SUB.id_producto_categoria_sub AS CHAR)) AS id_producto_categoria_sub,
+        TRIM(SUB.nombre) AS nombre_categoria_sub,
+        COUNT(P.id_producto) AS total_productos,
+        0 AS total_subcategorias
+    FROM administracion_producto_categoria CA
+    JOIN administracion_producto_categoria_sub SUB ON CA.id_producto_categoria = SUB.id_producto_categoria
+    LEFT JOIN administracion_producto P ON SUB.id_producto_categoria_sub = P.id_producto_categoria_sub AND CA.id_producto_categoria = P.id_producto_categoria
+                                      -- AND P.estado = 1
+    GROUP BY CA.id_producto_categoria, CA.nombre, SUB.id_producto_categoria_sub, SUB.nombre;
+
+    -- Actualizamos el conteo de subcategorías para cada categoría principal
+    UPDATE temp_categorias C
+    SET total_subcategorias = (
+        SELECT COUNT(DISTINCT SUB.id_producto_categoria_sub)
+        FROM administracion_producto_categoria_sub SUB
+        WHERE SUB.id_producto_categoria = C.id_producto_categoria
+    );
+
+    -- Unimos los resultados
+    SELECT 
+        ROW_NUMBER() OVER (
+            ORDER BY 
+                CASE 
+                    WHEN id_producto_categoria_sub IS NULL THEN 1 
+                    ELSE 0 
+                END,
+                id_producto_categoria,
+                id_producto_categoria_sub
+        ) AS RowIndex,
+        id_producto_categoria,
+        nombre_categoria,
+        COALESCE(id_producto_categoria_sub, '') AS id_producto_categoria_sub,
+        COALESCE(nombre_categoria_sub, '') AS nombre_categoria_sub,
+        total_productos,
+        total_subcategorias
+    FROM (
+        -- Mostramos categorías principales que tienen productos o subcategorías
+        SELECT * FROM temp_categorias 
+        WHERE total_productos > 0 OR total_subcategorias > 0
+        
+        UNION ALL
+        
+        -- Mostramos todas las subcategorías con productos
+        SELECT * FROM temp_subcategorias
+        WHERE total_productos > 0
+    ) AS combined_data
+    ORDER BY 
+        CASE 
+            WHEN id_producto_categoria_sub IS NULL THEN 1 
+            ELSE 0 
+        END,
+        id_producto_categoria,
+        id_producto_categoria_sub;
+
+    -- Limpieza
+    DROP TEMPORARY TABLE IF EXISTS temp_categorias;
+    DROP TEMPORARY TABLE IF EXISTS temp_subcategorias;
+END $$
+DELIMITER ;
+
+CALL USP_WEB_PRODUCTO_LISTAR_GALERIA_CATEGORIA();

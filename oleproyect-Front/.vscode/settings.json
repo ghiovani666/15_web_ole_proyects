@@ -1,0 +1,24 @@
+{
+    "favorites.resources": [
+        {
+            "filePath": ".env",
+            "group": "Default"
+        },
+        {
+            "filePath": "vite.config.js",
+            "group": "Default"
+        },
+        {
+            "filePath": "src\\main.jsx",
+            "group": "Default"
+        },
+        {
+            "filePath": "package.json",
+            "group": "Default"
+        },
+        {
+            "filePath": "Constant.js",
+            "group": "Default"
+        }
+    ]
+}

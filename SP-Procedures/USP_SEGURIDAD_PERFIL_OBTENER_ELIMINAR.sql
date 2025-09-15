@@ -1,0 +1,14 @@
+DROP  PROCEDURE IF EXISTS USP_SEGURIDAD_PERFIL_OBTENER_ELIMINAR;
+ 
+DELIMITER$$
+CREATE PROCEDURE USP_SEGURIDAD_PERFIL_OBTENER_ELIMINAR(
+IN id_perfil_users_ 					INT
+)
+BEGIN
+		 
+		DELETE FROM seguridad_perfil_users WHERE  id_perfil_users = id_perfil_users_;
+						
+END$$
+
+DELIMITER;
+

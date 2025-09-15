@@ -1,0 +1,38 @@
+SEGUNDO ENTREGABLE
+=======================================================================
+Mi nombre es: Jorge Jhovani Valverde León
+CTA DE AHORRO BCP N°: 19128227720047 - CCI 00219112822772004756
+Yape: 970048451
+
+Colocar 2 campos a la tabla de productos
+
+Name	Type	Length	Decimals	Not Null	Virtual	Key	Virtual Type	Expression	Enum Value	Default Value	Comment	Storage	Column Format	Character Set	Collation	Key Length	Generated Always	On Update Current_Timestamp	Binary	Auto Increment	Unsigned	Zerofill
+precio_old	varchar	255		false	false	false				NULL				utf8mb4	utf8mb4_general_ci		false	false	false	false	false	false
+numero_estrellas	varchar	255		false	false	false				NULL				utf8mb4	utf8mb4_general_ci		false	false	false	false	false	false
+
+
+
+
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,15 @@
+DROP PROCEDURE IF EXISTS USP_WEB_OPE_ENVIO_DEPARTAMENTOS;
+
+DELIMITER $$
+CREATE PROCEDURE `USP_WEB_OPE_ENVIO_DEPARTAMENTOS`()
+BEGIN
+    SELECT 
+        DISTINCT(address_departamento) AS address_departamento
+    FROM oferta_precios_peso
+
+    ORDER BY address_departamento;
+END $$
+
+DELIMITER ;
+
+CALL USP_WEB_OPE_ENVIO_DEPARTAMENTOS();

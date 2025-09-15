@@ -1,0 +1,72 @@
+import React, { useState } from 'react';
+import HtmlEditor from 'devextreme-react/html-editor';
+import 'devextreme/dist/css/dx.light.css'; // Import DevExtreme CSS
+
+const HtmlEditorWithImageUpload = () => {
+  // State to store the content of the HtmlEditor
+  const [editorValue, setEditorValue] = useState('');
+
+  // Function to handle content change
+  const handleValueChanged = (e) => {
+    setEditorValue(e.value);
+  };
+
+  // Image upload function
+  const onImageUpload = async (e) => {
+    // Simulate image upload to a server (you would use your backend API here)
+    const file = e.file;
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      // Replace with your server's image upload endpoint
+      const response = await fetch('/api/upload-image', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      const data = await response.json();
+      if (data.url) {
+        // If the server responds with the image URL
+        e.component.insertImage(data.url); // Insert the image URL into the editor
+      } else {
+        alert('Error uploading image');
+      }
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      alert('Error uploading image');
+    }
+  };
+
+  // Save function for content (could save to backend or local storage)
+  const handleSave = () => {
+    console.log('Content to save:', editorValue);
+
+    // Example: Send data to a backend
+    // fetch('/api/save', {
+    //   method: 'POST',
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //   },
+    //   body: JSON.stringify({ content: editorValue }),
+    // })
+    //   .then(response => response.json())
+    //   .then(data => console.log('Save response:', data))
+    //   .catch((error) => console.error('Error:', error));
+  };
+
+  return (
+    <div>
+      <HtmlEditor
+        value={editorValue}
+        onValueChanged={handleValueChanged}
+        height={400}
+        width={600}
+        imageUpload={onImageUpload}  // Handle image upload
+      />
+      <button onClick={handleSave}>Save Content</button>
+    </div>
+  );
+};
+
+export default HtmlEditorWithImageUpload;
